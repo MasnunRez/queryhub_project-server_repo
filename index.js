@@ -2,7 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const app = express();
 const port = process.env.PORT || 5000;
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 require("dotenv").config();
 
 
@@ -38,6 +38,24 @@ async function run() {
     app.get("/queries", async (req, res) => {
       const result = await queryCollection.find().toArray();
       res.send(result);
+    });
+    app.get("/queries/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await queryCollection.findOne(query);
+      res.send(result);
+    });
+    // Update data 
+    app.put("/queries/:id", async (req, res) => {
+      const id = req.params.id;
+      const filter = { _id: new ObjectId(id) };
+      const options = { upsert: true };
+      const updatedQuery = req.body;
+      const updateDoc = {
+        $set: updatedQuery
+      };
+      const result = await queryCollection.updateOne(filter, updateDoc, options)
+      res.send(result)
     });
 
 
