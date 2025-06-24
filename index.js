@@ -25,13 +25,34 @@ async function run() {
     // Connect the client to the server	(optional starting in v4.7)
     await client.connect();
     // ---------------------------------------------------
-    // Send data to DB --------
+    // Send query data to DB --------
     const queryCollection = client.db("quaryHub").collection("queries");
+    //Send Recommendation data to DB---------
+    const recommendationCollection = client
+      .db("quaryHub")
+      .collection("recommendations");
+    //queryCollection Post---
     app.post("/queries", async (req, res) => {
-      const newQuery = req.body;
+      const { queryData, email, userName, userImage, recommendationCount } =
+        req.body;
+      const newQuery = {
+        queryData,
+        email,
+        userName,
+        userImage,
+        recommendationCount,
+      };
       const result = await queryCollection.insertOne(newQuery);
       res.send(result);
     });
+    //recommendationCollection Post---
+    app.post("/recommendations", async (req, res) => {
+      const recommendation = req.body;
+      console.log(recommendation);
+      const result = await recommendationCollection.insertOne(recommendation);
+      res.send(result);
+    });
+
     // Get data from db ----------
     app.get("/queries", async (req, res) => {
       const result = await queryCollection.find().toArray();
@@ -39,9 +60,9 @@ async function run() {
     });
     app.get("/queries/email", async (req, res) => {
       const email = req.query.email;
-      const query = {email: email}
+      const query = { email: email };
       const result = await queryCollection.find(query).toArray();
-      res.send(result)
+      res.send(result);
     });
     app.get("/queries/:id", async (req, res) => {
       const id = req.params.id;
@@ -72,15 +93,6 @@ async function run() {
       const result = await queryCollection.deleteOne(query);
       res.send(result);
     });
-
-
-
-
-
-
-
-
-
 
     // ----------------------------------------------------
     // Send a ping to confirm a successful connection
