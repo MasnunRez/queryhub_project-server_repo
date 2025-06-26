@@ -104,7 +104,13 @@ async function run() {
       const result = await queryCollection.deleteOne(query);
       res.send(result);
     });
-    
+    app.delete("/recommendations/:id", async (req, res) => {
+      const { id } = req.params;
+      const result = await recommendationCollection.deleteOne({
+        _id: new ObjectId(id),
+      });
+      res.send(result);
+    });
 
     // ----------------------------------------------------
     // Send a ping to confirm a successful connection
