@@ -53,6 +53,16 @@ async function run() {
       res.send(result);
     });
 
+    app.get("/recommendations", async (req, res) => {
+      const result = await recommendationCollection.find().toArray();
+      res.send(result);
+    });
+    app.get("/recommendations/recommender", async (req, res) => {
+      const recommender = req.query.recommender;
+      const query = { recommender: recommender };
+      const result = await recommendationCollection.find(query).toArray();
+      res.send(result);
+    });
     // Get data from db ----------
     app.get("/queries", async (req, res) => {
       const result = await queryCollection.find().toArray();
@@ -70,6 +80,7 @@ async function run() {
       const result = await queryCollection.findOne(query);
       res.send(result);
     });
+    // ------------------------------------------------------------------
     // Update data
     app.put("/queries/:id", async (req, res) => {
       const id = req.params.id;
@@ -93,6 +104,7 @@ async function run() {
       const result = await queryCollection.deleteOne(query);
       res.send(result);
     });
+    
 
     // ----------------------------------------------------
     // Send a ping to confirm a successful connection
