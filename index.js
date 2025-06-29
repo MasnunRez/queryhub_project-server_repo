@@ -41,6 +41,7 @@ async function run() {
         userName,
         userImage,
         recommendationCount,
+        createdAt: new Date()
       };
       const result = await queryCollection.insertOne(newQuery);
       res.send(result);
@@ -50,7 +51,12 @@ async function run() {
       const recommendation = req.body;
       console.log(recommendation);
       const result = await recommendationCollection.insertOne(recommendation);
-      res.send(result);
+      const queryId = recommendation.queryId;
+      await queryCollection.updateOne(
+        { _id: new ObjectId(queryId) },
+        { $inc: { recommendationCount: 1 } }
+      );
+      res.send({ success: true, insertedId: result.insertedId });
     });
 
     app.get("/recommendations", async (req, res) => {
@@ -63,6 +69,45 @@ async function run() {
       const result = await recommendationCollection.find(query).toArray();
       res.send(result);
     });
+    // ----------------------
+    app.get("/recommendations/query/:id", async (req, res) => {
+      const queryId = req.params.id;
+      const result = await recommendationCollection.find({ queryId }).toArray();
+      res.send(result);
+    });
+    // Recommendations for me----
+    app.get("/recommendations/forme", async (req, res) => {
+      const userEmail = req.query.email;
+      const query = {
+        queryCreator: userEmail,
+        recommender: { $ne: userEmail },
+      };
+      const result = await recommendationCollection.find(query).toArray();
+      res.send(result);
+    });
+
+    // ------------------------
+    // Delete Recommendation Count -------
+    app.delete("/recommendations/:id", async (req, res) => {
+      const id = req.params.id;
+
+      try {
+        const recommendation = await recommendationCollection.findOne({
+          _id: new ObjectId(id),
+        });
+        if (!recommendation) return res.status(404).send({ success: false });
+
+        await recommendationCollection.deleteOne({ _id: new ObjectId(id) });
+        await queryCollection.updateOne(
+          { _id: new ObjectId(recommendation.queryId) },
+          { $inc: { recommendationCount: -1 } }
+        );
+
+        res.send({ success: true });
+      } catch (err) {
+        res.status(500).send({ success: false, error: err.message });
+      }
+    });
     // Get data from db ----------
     app.get("/queries", async (req, res) => {
       const result = await queryCollection.find().toArray();
@@ -71,7 +116,7 @@ async function run() {
     app.get("/queries/email", async (req, res) => {
       const email = req.query.email;
       const query = { email: email };
-      const result = await queryCollection.find(query).toArray();
+      const result = await queryCollection.find(query).sort({ createdAt: -1 }).toArray();
       res.send(result);
     });
     app.get("/queries/:id", async (req, res) => {
