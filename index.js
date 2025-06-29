@@ -23,7 +23,7 @@ const client = new MongoClient(uri, {
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
-    await client.connect();
+    // await client.connect(); //Not for vercel
     // ---------------------------------------------------
     // Send query data to DB --------
     const queryCollection = client.db("quaryHub").collection("queries");
@@ -109,10 +109,13 @@ async function run() {
       }
     });
     // Get data from db ----------
-    app.get("/queries", async (req, res) => {
-      const result = await queryCollection.find().toArray();
-      res.send(result);
-    });
+    app.get("/queries", async(req, res)=>{
+      const result = await queryCollection.find()
+      .sort({createdAt:-1})
+      .limit(6)
+      .toArray();
+      res.send(result)
+    })
     app.get("/queries/email", async (req, res) => {
       const email = req.query.email;
       const query = { email: email };
@@ -125,6 +128,7 @@ async function run() {
       const result = await queryCollection.findOne(query);
       res.send(result);
     });
+    
     // ------------------------------------------------------------------
     // Update data
     app.put("/queries/:id", async (req, res) => {
@@ -159,10 +163,10 @@ async function run() {
 
     // ----------------------------------------------------
     // Send a ping to confirm a successful connection
-    await client.db("admin").command({ ping: 1 });
-    console.log(
-      "Pinged your deployment. You successfully connected to MongoDB!"
-    );
+    // await client.db("admin").command({ ping: 1 }); //Not for vercel
+    // console.log(
+    //   "Pinged your deployment. You successfully connected to MongoDB!"
+    // ); // Not for vercel
   } finally {
     // Ensures that the client will close when you finish/error
     // await client.close();
@@ -175,6 +179,7 @@ app.get("/", (req, res) => {
   res.send("Query server is working.");
 });
 
-app.listen(port, () => {
-  console.log(`Query server is running on port ${port}`);
-});
+// app.listen(port, () => {
+//   console.log(`Query server is running on port ${port}`);
+// }); //Not for vercel
+module.exports = app;
